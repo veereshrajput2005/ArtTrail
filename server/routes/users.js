@@ -1,0 +1,8 @@
+import {Router} from 'express';import {protect,adminOnly} from '../middleware/auth.js';import User from '../models/User.js';import Artwork from '../models/Artwork.js';import Notification from '../models/Notification.js';
+const router=Router();
+router.get('/me/dashboard',protect,async(req,res)=>{const[artworks,saved,notifications]=await Promise.all([Artwork.find({artist:req.user._id}).sort({createdAt:-1}),Artwork.find({_id:{$in:req.user.saved},status:'approved'}).populate('artist','name'),Notification.find({user:req.user._id}).sort({createdAt:-1}).limit(20)]);res.json({artworks,saved,notifications});});
+router.patch('/me',protect,async(req,res)=>{const{name,bio,avatar}=req.body;req.user.name=name||req.user.name;req.user.bio=bio??req.user.bio;req.user.avatar=avatar??req.user.avatar;await req.user.save();res.json({name:req.user.name,bio:req.user.bio,avatar:req.user.avatar});});
+router.get('/me/notifications',protect,async(req,res)=>res.json(await Notification.find({user:req.user._id}).sort({createdAt:-1}).limit(30)));
+router.patch('/me/notifications/read',protect,async(req,res)=>{await Notification.updateMany({user:req.user._id},{read:true});res.json({message:'Notifications marked as read'});});
+router.get('/admin/overview',protect,adminOnly,async(req,res)=>{const[users,artworks,pending,approved,rejected]=await Promise.all([User.countDocuments({role:'student'}),Artwork.countDocuments(),Artwork.countDocuments({status:'pending'}),Artwork.countDocuments({status:'approved'}),Artwork.countDocuments({status:'rejected'})]);res.json({users,artworks,pending,approved,rejected});});
+export default router;

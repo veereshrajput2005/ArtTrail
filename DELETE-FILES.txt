@@ -1,0 +1,4 @@
+Delete this file from your existing project after applying the patch:
+- server/routes/assets.js
+
+It served only the removed Muse GLB model. The updated server/index.js no longer imports or mounts it.
